@@ -80,15 +80,13 @@ class TrustClient:
             raise ValueError("Agent identity is required")
         return self._request("GET", "/v1/trust/agents/" + quote(agent_id, safe=""))
 
-    def verify(self, *, agent_id: str, action: str, resource: str, policy: str = "enterprise") -> dict:
-        if not all((agent_id, action, resource, policy)):
-            raise ValueError("Agent, action, resource, and policy are required")
-        result = self._request("POST", "/v1/trust/verify", {
-            "agent_id": agent_id, "action": action, "resource": resource, "policy": policy,
-        })
-        if result.get("authorized") is not True:
+    def verify(self, *, agent_id: str, action: str) -> dict:
+        if not all((agent_id, action)):
+            raise ValueError("Agent and action are required")
+        result = self._request("POST", "/v1/trust/decisions", {"agent_id": agent_id, "action": action})
+        if result.get("decision") != "allow":
             raise AuthorizationDenied("Trust API did not authorize this action")
-        if result.get("aats_status", "").upper() != "ACTIVE":
+        if result.get("state", "").upper() != "ACTIVE":
             raise AuthorizationDenied("Agent trust state is not ACTIVE")
         return result
 
@@ -102,5 +100,5 @@ class Agent:
     def trust_state(self) -> dict:
         return self.client.agent(self.identity)
 
-    def require_authorized(self, *, action: str, resource: str) -> dict:
-        return self.client.verify(agent_id=self.identity, action=action, resource=resource, policy=self.policy)
+    def require_authorized(self, *, action: str) -> dict:
+        return self.client.verify(agent_id=self.identity, action=action)

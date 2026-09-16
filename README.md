@@ -9,7 +9,7 @@ python -m pip install -e ./python
 mc1 trust init --output aats.json
 mc1 trust check --file aats.json
 mc1 trust scan --file aats.json --json
-mc1 trust verify --agent-id agent_x --action read --resource invoices
+mc1 trust verify --agent-id tagn_x --action tool:read_invoices
 ```
 
 `MC1_TRUST_API_URL` and `MC1_TRUST_API_TOKEN` are required for remote verification. HTTPS is required except for explicit loopback development URLs. `mc1 trust monitor` polls the trust state and exits nonzero when it leaves ACTIVE; `mc1 trust certify` explains the independent assessment requirement and does not issue certificates.
@@ -20,7 +20,7 @@ from mc1.trust import Agent, TrustClient
 client = TrustClient.from_env()
 agent = Agent(identity="agent_x", policy="enterprise", client=client)
 state = agent.trust_state()
-agent.require_authorized(action="read", resource="invoices")
+agent.require_authorized(action="tool:read_invoices")
 ```
 
 ## TypeScript
@@ -29,10 +29,10 @@ agent.require_authorized(action="read", resource="invoices")
 import { Agent, TrustClient } from "@mc1/trust";
 const client = new TrustClient({ baseUrl: process.env.MC1_TRUST_API_URL!, token: process.env.MC1_TRUST_API_TOKEN! });
 const agent = new Agent({ identity: "agent_x", policy: "enterprise", client });
-await agent.requireAuthorized("read", "invoices");
+await agent.requireAuthorized("tool:read_invoices");
 ```
 
-Remote requests use `GET /v1/trust/agents/{agent_id}` and `POST /v1/trust/verify`. A verify response must contain `authorized: true` to permit execution; missing fields, errors, inactive trust states, and malformed responses fail closed. Server request/response formats should be finalized together with the Trust API before publishing. Clients do not independently validate cryptographic attestations; a future signed-passport verifier requires a published canonicalization and key-rotation specification.
+Remote requests use `GET /v1/trust/agents/{agent_id}` and `POST /v1/trust/decisions`. A decision must contain `decision: "allow"` and `state: "ACTIVE"`; missing fields, errors, redirects, inactive states, and malformed responses fail closed. Action strings must match the registered agent policy exactly. Clients do not independently validate certificate signatures; the reference repository includes pinned-key registry verification.
 
 The local manifest checks a small, documented subset of AATS controls. It cannot discover cloud assets, prove isolation, or attest that configured policies are actually enforced. See `examples/aats.json` and the CLI report for its precise evidence scope.
 

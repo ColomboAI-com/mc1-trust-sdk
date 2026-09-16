@@ -20,22 +20,23 @@ class FakeResponse:
 
 class TrustClientTests(unittest.TestCase):
     def test_explicit_active_authorization(self):
-        with patch("mc1.trust._OPENER.open", return_value=FakeResponse({"authorized": True, "aats_status": "ACTIVE"})) as call:
+        with patch("mc1.trust._OPENER.open", return_value=FakeResponse({"decision": "allow", "state": "ACTIVE"})) as call:
             client = TrustClient("http://localhost:8000", "test")
-            client.verify(agent_id="a", action="read", resource="r")
+            client.verify(agent_id="a", action="tool:read")
             sent = json.loads(call.call_args.args[0].data)
-            self.assertEqual(sent, {"agent_id": "a", "action": "read", "resource": "r", "policy": "enterprise"})
+            self.assertEqual(sent, {"agent_id": "a", "action": "tool:read"})
+            self.assertTrue(call.call_args.args[0].full_url.endswith("/v1/trust/decisions"))
 
     def test_denies_ambiguous_and_inactive(self):
-        for response in ({"authorized": True}, {"authorized": True, "aats_status": "SUSPENDED"}, {"aats_status": "ACTIVE"}):
+        for response in ({"decision": "allow"}, {"decision": "allow", "state": "SUSPENDED"}, {"state": "ACTIVE"}, {"decision": "deny", "state": "ACTIVE"}):
             with self.subTest(response=response), patch("mc1.trust._OPENER.open", return_value=FakeResponse(response)):
                 with self.assertRaises(AuthorizationDenied):
-                    TrustClient("https://trust.example", "test").verify(agent_id="a", action="read", resource="r")
+                    TrustClient("https://trust.example", "test").verify(agent_id="a", action="tool:read")
 
     def test_fails_closed_on_transport_error(self):
         with patch("mc1.trust._OPENER.open", side_effect=TimeoutError):
             with self.assertRaises(TrustError):
-                TrustClient("https://trust.example", "test").verify(agent_id="a", action="read", resource="r")
+                TrustClient("https://trust.example", "test").verify(agent_id="a", action="tool:read")
 
     def test_requires_https_except_loopback(self):
         with self.assertRaises(ValueError):

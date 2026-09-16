@@ -12,13 +12,11 @@ export interface TrustClientOptions {
 export interface VerifyRequest {
   agent_id: string;
   action: string;
-  resource: string;
-  policy: string;
 }
 
 export interface VerifyResult {
-  authorized: true;
-  aats_status: "ACTIVE";
+  decision: "allow";
+  state: "ACTIVE";
   [claim: string]: unknown;
 }
 
@@ -68,9 +66,9 @@ export class TrustClient {
   }
 
   async verify(request: VerifyRequest): Promise<VerifyResult> {
-    if (!request.agent_id || !request.action || !request.resource || !request.policy) throw new TypeError("Incomplete verification request");
-    const result = await this.request("/v1/trust/verify", "POST", request);
-    if (result.authorized !== true || result.aats_status !== "ACTIVE") throw new AuthorizationDenied("Trust API did not authorize this action in ACTIVE state");
+    if (!request.agent_id || !request.action) throw new TypeError("Incomplete verification request");
+    const result = await this.request("/v1/trust/decisions", "POST", request);
+    if (result.decision !== "allow" || result.state !== "ACTIVE") throw new AuthorizationDenied("Trust API did not authorize this action in ACTIVE state");
     return result as VerifyResult;
   }
 }
@@ -82,7 +80,7 @@ export class Agent {
     this.options = options;
   }
   trustState(): Promise<Record<string, unknown>> { return this.options.client.agent(this.options.identity); }
-  requireAuthorized(action: string, resource: string): Promise<VerifyResult> {
-    return this.options.client.verify({ agent_id: this.options.identity, policy: this.options.policy, action, resource });
+  requireAuthorized(action: string): Promise<VerifyResult> {
+    return this.options.client.verify({ agent_id: this.options.identity, action });
   }
 }

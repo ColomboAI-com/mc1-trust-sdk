@@ -26,8 +26,6 @@ def _parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify")
     verify.add_argument("--agent-id", required=True)
     verify.add_argument("--action", required=True)
-    verify.add_argument("--resource", required=True)
-    verify.add_argument("--policy", default="enterprise")
     monitor = commands.add_parser("monitor")
     monitor.add_argument("--agent-id", required=True)
     monitor.add_argument("--interval", type=float, default=30)
@@ -63,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         client = TrustClient.from_env()
         if args.command == "verify":
-            print(json.dumps(client.verify(agent_id=args.agent_id, action=args.action, resource=args.resource, policy=args.policy), indent=2))
+            print(json.dumps(client.verify(agent_id=args.agent_id, action=args.action), indent=2))
             return 0
         if args.interval <= 0 or args.count < 0:
             raise ValueError("interval must be positive and count cannot be negative")
