@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mc1-trust"
+version = "0.1.0"
+description = "MC-1 Trust API client and AATS readiness CLI"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+readme = "README.md"
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/ColomboAI-com/mc1-trust-sdk"
+Issues = "https://github.com/ColomboAI-com/mc1-trust-sdk/issues"
+
+[project.scripts]
+mc1 = "mc1.cli:main"
+aats = "mc1.cli:aats_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

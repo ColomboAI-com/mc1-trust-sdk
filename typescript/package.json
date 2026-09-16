@@ -1,0 +1,19 @@
+{
+  "name": "@mc1/trust",
+  "version": "0.1.0",
+  "description": "MC-1 Trust API client",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {".": {"types": "./dist/index.d.ts", "import": "./dist/index.js"}},
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {"typescript": "^5.9.2"},
+  "repository": {"type": "git", "url": "https://github.com/ColomboAI-com/mc1-trust-sdk.git"},
+  "publishConfig": {"access": "public"},
+  "license": "Apache-2.0"
+}

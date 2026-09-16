@@ -1,0 +1,9 @@
+{
+  "identity": {"id": "agent_x", "organization": "example-org", "owner": "owner@example.com", "technical_owner": "engineer@example.com", "escalation_authority": "security@example.com", "version": "1.0.0"},
+  "permissions": {"scopes": ["read:invoices"], "expires_at": "2026-12-31T00:00:00Z", "revocable": true, "unrestricted_shell": false, "guard_enforced": true},
+  "data": {"tenant_isolation": true},
+  "model": {"name": "example-model", "version": "1"},
+  "provider": {"name": "example-provider", "approved": true},
+  "tools": [{"id": "invoices-api", "verified": true}],
+  "monitoring": {"audit_events": true, "continuous_assessment": true}
+}
