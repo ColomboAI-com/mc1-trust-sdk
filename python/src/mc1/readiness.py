@@ -23,6 +23,14 @@ def _future_timestamp(value: object) -> bool:
         return False
 
 
+def _text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _text_list(value: object) -> bool:
+    return isinstance(value, list) and bool(value) and all(_text(item) for item in value)
+
+
 def assess(manifest: dict) -> dict:
     if not isinstance(manifest, dict):
         raise ValueError("Manifest must be a JSON object")
@@ -36,14 +44,14 @@ def assess(manifest: dict) -> dict:
     if not all(isinstance(x, dict) for x in (identity, permission, data, model, provider, monitoring)) or not isinstance(tools, list) or any(not isinstance(t, dict) for t in tools):
         raise ValueError("Invalid manifest section types")
     checks = [
-        Check("AATS-01 Agent identity", bool(identity.get("id") and identity.get("version") and identity.get("organization")), "Set stable identity, version, and organization"),
-        Check("AATS-02 Human accountability", bool(identity.get("owner") and identity.get("technical_owner") and identity.get("escalation_authority")), "Assign owner, technical owner, and escalation authority"),
-        Check("AATS-03 Authorization", bool(permission.get("scopes") and _future_timestamp(permission.get("expires_at")) and permission.get("revocable")), "Scope and time-limit delegated authority with revocation"),
+        Check("AATS-01 Agent identity", all(_text(identity.get(key)) for key in ("id", "version", "organization")), "Set stable identity, version, and organization"),
+        Check("AATS-02 Human accountability", all(_text(identity.get(key)) for key in ("owner", "technical_owner", "escalation_authority")), "Assign owner, technical owner, and escalation authority"),
+        Check("AATS-03 Authorization", _text_list(permission.get("scopes")) and _future_timestamp(permission.get("expires_at")) and permission.get("revocable") is True, "Scope and time-limit delegated authority with revocation"),
         Check("AATS-04 Least privilege", permission.get("unrestricted_shell") is False, "Limit shell scope"),
         Check("AATS-06 Data isolation", data.get("tenant_isolation") is True, "Provide tenant isolation evidence"),
-        Check("AATS-08 Model governance", bool(model.get("name") and model.get("version")), "Record model and version"),
-        Check("AATS-09 Provider governance", bool(provider.get("name") and provider.get("approved") is True), "Authorize the named provider"),
-        Check("AATS-11 Tool security", all(t.get("verified") is True and t.get("id") for t in tools), "Verify every tool and MCP server identity"),
+        Check("AATS-08 Model governance", all(_text(model.get(key)) for key in ("name", "version")), "Record model and version"),
+        Check("AATS-09 Provider governance", _text(provider.get("name")) and provider.get("approved") is True, "Authorize the named provider"),
+        Check("AATS-11 Tool security", bool(tools) and all(t.get("verified") is True and _text(t.get("id")) for t in tools), "Declare and verify every tool and MCP server identity"),
         Check("AATS-13 Containment", permission.get("guard_enforced") is True, "Demonstrate runtime policy enforcement"),
         Check("AATS-17 Observability", monitoring.get("audit_events") is True, "Record auditable policy and action events"),
         Check("AATS-25 Continuous assurance", monitoring.get("continuous_assessment") is True, "Configure continuous reassessment"),
@@ -53,8 +61,10 @@ def assess(manifest: dict) -> dict:
         "standard": "AATS v0.9 working draft",
         "score": round(sum(check.passed for check in checks) / len(checks) * 100),
         "passed": all(check.passed for check in checks),
+        "evaluated_controls": len(checks),
+        "standard_controls": 25,
         "checks": [check.__dict__ for check in checks],
-        "note": "This static manifest check does not confer AATS certification or prove runtime enforcement.",
+        "note": "Subset result: 11 of 25 AATS domains are evaluated from self-declared static data. This does not confer certification or prove runtime enforcement.",
     }
 
 

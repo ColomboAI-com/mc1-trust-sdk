@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class TrustError(Exception):
@@ -16,6 +16,14 @@ class TrustError(Exception):
 
 class AuthorizationDenied(TrustError):
     """The Trust API did not authorize an action."""
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = build_opener(_NoRedirect)
 
 
 def _endpoint(base_url: str) -> str:
@@ -59,7 +67,7 @@ class TrustClient:
             },
         )
         try:
-            with urlopen(request, timeout=self.timeout) as response:
+            with _OPENER.open(request, timeout=self.timeout) as response:
                 result = json.load(response)
         except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as exc:
             raise TrustError("Trust API request failed") from exc

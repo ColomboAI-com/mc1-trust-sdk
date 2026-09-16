@@ -49,6 +49,7 @@ export class TrustClient {
         method,
         headers: { Authorization: `Bearer ${this.token}`, Accept: "application/json", "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
+        redirect: "error",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {

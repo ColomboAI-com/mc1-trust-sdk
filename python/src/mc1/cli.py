@@ -31,7 +31,7 @@ def _parser() -> argparse.ArgumentParser:
     monitor = commands.add_parser("monitor")
     monitor.add_argument("--agent-id", required=True)
     monitor.add_argument("--interval", type=float, default=30)
-    monitor.add_argument("--count", type=int, default=1)
+    monitor.add_argument("--count", type=int, default=0, help="Checks to run; 0 monitors until interrupted")
     commands.add_parser("certify")
     return parser
 
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.json:
                 print(json.dumps(report, indent=2))
             else:
-                print(f"AATS self-reported readiness: {report['score']}/100 — {'PASS' if report['passed'] else 'FAIL'}")
+                print(f"AATS manifest subset: {report['score']}/100 — {'PASS' if report['passed'] else 'FAIL'} ({report['evaluated_controls']} of {report['standard_controls']} domains evaluated)")
                 for check in report["checks"]:
                     print(f"{'PASS' if check['passed'] else 'FAIL'}  {check['control']}")
                     if not check["passed"]:
@@ -65,14 +65,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "verify":
             print(json.dumps(client.verify(agent_id=args.agent_id, action=args.action, resource=args.resource, policy=args.policy), indent=2))
             return 0
-        if args.interval <= 0 or args.count <= 0:
-            raise ValueError("interval and count must be positive")
-        for index in range(args.count):
+        if args.interval <= 0 or args.count < 0:
+            raise ValueError("interval must be positive and count cannot be negative")
+        index = 0
+        while args.count == 0 or index < args.count:
             state = client.agent(args.agent_id)
             print(json.dumps(state))
             if state.get("aats_status", "").upper() != "ACTIVE":
                 return 1
-            if index + 1 < args.count:
+            index += 1
+            if args.count == 0 or index < args.count:
                 time.sleep(args.interval)
         return 0
     except (OSError, ValueError, KeyError, TrustError, json.JSONDecodeError) as exc:

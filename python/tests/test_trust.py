@@ -20,7 +20,7 @@ class FakeResponse:
 
 class TrustClientTests(unittest.TestCase):
     def test_explicit_active_authorization(self):
-        with patch("mc1.trust.urlopen", return_value=FakeResponse({"authorized": True, "aats_status": "ACTIVE"})) as call:
+        with patch("mc1.trust._OPENER.open", return_value=FakeResponse({"authorized": True, "aats_status": "ACTIVE"})) as call:
             client = TrustClient("http://localhost:8000", "test")
             client.verify(agent_id="a", action="read", resource="r")
             sent = json.loads(call.call_args.args[0].data)
@@ -28,12 +28,12 @@ class TrustClientTests(unittest.TestCase):
 
     def test_denies_ambiguous_and_inactive(self):
         for response in ({"authorized": True}, {"authorized": True, "aats_status": "SUSPENDED"}, {"aats_status": "ACTIVE"}):
-            with self.subTest(response=response), patch("mc1.trust.urlopen", return_value=FakeResponse(response)):
+            with self.subTest(response=response), patch("mc1.trust._OPENER.open", return_value=FakeResponse(response)):
                 with self.assertRaises(AuthorizationDenied):
                     TrustClient("https://trust.example", "test").verify(agent_id="a", action="read", resource="r")
 
     def test_fails_closed_on_transport_error(self):
-        with patch("mc1.trust.urlopen", side_effect=TimeoutError):
+        with patch("mc1.trust._OPENER.open", side_effect=TimeoutError):
             with self.assertRaises(TrustError):
                 TrustClient("https://trust.example", "test").verify(agent_id="a", action="read", resource="r")
 
@@ -49,6 +49,15 @@ class TrustClientTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["score"], 82)
         self.assertEqual(len([c for c in report["checks"] if not c["passed"]]), 2)
+
+    def test_empty_tools_and_wrong_field_types_do_not_pass(self):
+        manifest = json.loads(json.dumps(TEMPLATE))
+        manifest["tools"] = []
+        self.assertFalse(assess(manifest)["passed"])
+        manifest = json.loads(json.dumps(TEMPLATE))
+        manifest["identity"]["id"] = 42
+        manifest["permissions"]["scopes"] = "read:invoices"
+        self.assertFalse(assess(manifest)["passed"])
 
 
 if __name__ == "__main__":
