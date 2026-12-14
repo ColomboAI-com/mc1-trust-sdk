@@ -28,7 +28,15 @@ class TrustClientTests(unittest.TestCase):
             self.assertTrue(call.call_args.args[0].full_url.endswith("/v1/trust/decisions"))
 
     def test_denies_ambiguous_and_inactive(self):
-        for response in ({"decision": "allow"}, {"decision": "allow", "state": "SUSPENDED"}, {"state": "ACTIVE"}, {"decision": "deny", "state": "ACTIVE"}):
+        for response in (
+            {"decision": "allow"},
+            {"decision": "allow", "state": "SUSPENDED"},
+            {"decision": "allow", "state": "active"},
+            {"decision": "allow", "state": None},
+            {"decision": "allow", "state": ["ACTIVE"]},
+            {"state": "ACTIVE"},
+            {"decision": "deny", "state": "ACTIVE"},
+        ):
             with self.subTest(response=response), patch("mc1.trust._OPENER.open", return_value=FakeResponse(response)):
                 with self.assertRaises(AuthorizationDenied):
                     TrustClient("https://trust.example", "test").verify(agent_id="a", action="tool:read")
