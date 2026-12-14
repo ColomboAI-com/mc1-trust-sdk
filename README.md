@@ -4,6 +4,16 @@ Developer clients and an AATS readiness CLI for the MC-1 Trust API. This reposit
 
 Check out the version you want from [GitHub Releases](https://github.com/ColomboAI-com/mc1-trust-sdk/releases) before building from source. Use Python 3.10 or later for the CLI and Node.js 22 or later for the TypeScript build.
 
+## Verify GitHub release downloads
+
+For releases that list wheel and npm archive assets, download the packages, SPDX bills of materials, and `SHA256SUMS` from the same [release](https://github.com/ColomboAI-com/mc1-trust-sdk/releases). Run `sha256sum -c SHA256SUMS` in the download directory. Verify the GitHub provenance for each package before installing:
+
+```sh
+gh attestation verify ./PACKAGE_FILE --repo ColomboAI-com/mc1-trust-sdk --signer-workflow ColomboAI-com/mc1-trust-sdk/.github/workflows/release.yml
+```
+
+Use `python -m pip install ./WHEEL_FILE.whl` or `npm install ./ARCHIVE_FILE.tgz` with the verified file for your language.
+
 ## Python
 
 ```sh
@@ -35,7 +45,7 @@ npm ci
 npm pack
 ```
 
-In your application, run `npm install /path/to/the/mc1-trust-0.1.1.tgz` with the archive printed by `npm pack`.
+In your application, run `npm install /path/to/the/mc1-trust-0.1.2.tgz` with the archive printed by `npm pack`.
 
 
 ```ts
