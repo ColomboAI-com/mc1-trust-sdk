@@ -86,7 +86,7 @@ class TrustClient:
         result = self._request("POST", "/v1/trust/decisions", {"agent_id": agent_id, "action": action})
         if result.get("decision") != "allow":
             raise AuthorizationDenied("Trust API did not authorize this action")
-        if result.get("state", "").upper() != "ACTIVE":
+        if result.get("state") != "ACTIVE":
             raise AuthorizationDenied("Agent trust state is not ACTIVE")
         return result
 

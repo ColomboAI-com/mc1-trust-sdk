@@ -2,6 +2,8 @@
 
 Developer clients and an AATS readiness CLI for the MC-1 Trust API. This repository is the public source distribution. Registry package releases are identified separately in GitHub Releases; do not assume `pip install mc1-trust` or `npm install @mc1/trust` is available unless the release notes say so. AATS is a public working draft. A readiness result is not certification or independent assurance.
 
+Check out the version you want from [GitHub Releases](https://github.com/ColomboAI-com/mc1-trust-sdk/releases) before building from source. Use Python 3.10 or later for the CLI and Node.js 22 or later for the TypeScript build.
+
 ## Python
 
 ```sh
@@ -25,6 +27,17 @@ agent.require_authorized(action="tool:read_invoices")
 
 ## TypeScript
 
+Build and pack the checked-out source from the repository root:
+
+```sh
+cd typescript
+npm ci
+npm pack
+```
+
+In your application, run `npm install /path/to/the/mc1-trust-0.1.1.tgz` with the archive printed by `npm pack`.
+
+
 ```ts
 import { Agent, TrustClient } from "@mc1/trust";
 const client = new TrustClient({ baseUrl: process.env.MC1_TRUST_API_URL!, token: process.env.MC1_TRUST_API_TOKEN! });
@@ -40,4 +53,4 @@ The local manifest checks a small, documented subset of AATS controls. It cannot
 
 ## Security
 
-Clients fail closed on transport errors, malformed responses, or an authorization response other than `authorized: true`. Never place long-lived production tokens in a manifest or source-controlled environment file. See [SECURITY.md](SECURITY.md) for reporting instructions.
+Clients fail closed on transport errors, malformed responses, or an authorization response without both `decision: "allow"` and `state: "ACTIVE"`. Never place long-lived production tokens in a manifest or source-controlled environment file. See [SECURITY.md](SECURITY.md) for reporting instructions.
