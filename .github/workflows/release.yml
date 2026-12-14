@@ -30,6 +30,14 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: typescript/package-lock.json
+      - name: Scan exact package source for secrets
+        run: |
+          source_tree="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$source_tree"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --mount "type=bind,source=$source_tree,target=/source,readonly" \
+            ghcr.io/gitleaks/gitleaks@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            dir /source --redact=100 --no-banner
       - run: bash scripts/build-release.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
