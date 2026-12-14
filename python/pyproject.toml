@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mc1-trust"
-version = "0.1.1"
+version = "0.1.2"
 description = "MC-1 Trust API client and AATS readiness CLI"
 requires-python = ">=3.10"
 license = "Apache-2.0"
