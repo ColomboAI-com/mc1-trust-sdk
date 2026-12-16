@@ -14,6 +14,34 @@ gh attestation verify ./PACKAGE_FILE --repo ColomboAI-com/mc1-trust-sdk --signer
 
 Use `python -m pip install ./WHEEL_FILE.whl` or `npm install ./ARCHIVE_FILE.tgz` with the verified file for your language.
 
+### Verify v0.1.2 in Windows PowerShell
+
+With the [GitHub CLI](https://cli.github.com/) installed and authenticated, run this from a directory where you can create a new download folder. It checks both packages and both SPDX files against the checksum manifest. The package attestations bind to the release workflow and exact source commit on `main`, where the workflow ran before it created the release tag.
+
+```powershell
+$repo = 'ColomboAI-com/mc1-trust-sdk'
+$dir = Join-Path $PWD 'mc1-trust-v0.1.2'
+gh release download v0.1.2 --repo $repo --dir $dir --pattern SHA256SUMS --pattern '*.whl' --pattern '*.tgz' --pattern '*.spdx.json'
+if ($LASTEXITCODE -ne 0) { throw 'MC-1 Trust SDK download failed' }
+
+$packages = @('mc1_trust-0.1.2-py3-none-any.whl', 'mc1-trust-0.1.2.tgz')
+$sums = Get-Content -LiteralPath (Join-Path $dir 'SHA256SUMS') -ErrorAction Stop
+foreach ($name in ($packages + @('python.spdx.json', 'typescript.spdx.json'))) {
+    $pattern = '^([0-9a-f]{64})  ' + [regex]::Escape($name) + '$'
+    $entries = @($sums | Where-Object { $_ -match $pattern })
+    $observed = (Get-FileHash -LiteralPath (Join-Path $dir $name) -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($entries.Count -ne 1 -or $observed -ine $entries[0].Substring(0, 64)) {
+        throw "Missing, duplicate, or mismatched SHA-256 for $name"
+    }
+}
+foreach ($name in $packages) {
+    gh attestation verify (Join-Path $dir $name) --repo $repo --signer-workflow "$repo/.github/workflows/release.yml" --source-ref refs/heads/main --source-digest 48e1a8481cdf5d0bf1ca0780b16b0926eff692a2 --deny-self-hosted-runners
+    if ($LASTEXITCODE -ne 0) { throw "Attestation verification failed for $name" }
+}
+```
+
+After verification, open the download folder and install the package for your language using the command above.
+
 ## Python
 
 ```sh
